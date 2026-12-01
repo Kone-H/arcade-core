@@ -12,3 +12,8 @@
 ## 1.0.2 - 2026-11-05
 
 - Changed: `spawn` now places a `2` or a `4` with equal probability (50% each). Before this version it placed a `2` 90% of the time.
+
+## 1.1.0 - 2026-12-01
+
+- Added Battleship logic: `createRandomBoard`, `isValidShot`, `updateBoard`, `isGameComplete`, plus the helpers `sunkShips` and `boardForOpponent`, and the constants `BOARD_SIZE` and `FLEET`.
+- The 2048 functions are unchanged.

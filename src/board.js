@@ -30,14 +30,6 @@ function cellAt(lineIndex, index, size, direction) {
 }
 
 /**
- * @param {Board} board
- * @returns {Board}
- */
-export function cloneBoard(board) {
-  return structuredClone(board);
-}
-
-/**
  * Reads every row or column so that index 0 is the leading edge.
  * @param {Board} board
  * @param {Direction} direction
@@ -75,6 +67,16 @@ export function writeLines(lines, direction) {
   });
   return board;
 }
+
+
+/**
+ * @param {Board} board
+ * @returns {Board}
+ */
+export function cloneBoard(board) {
+  return structuredClone(board);
+}
+
 
 /**
  * @param {Board} a

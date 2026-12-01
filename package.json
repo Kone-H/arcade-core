@@ -2,7 +2,7 @@
   "name": "@kone_h/arcade-core",
   "version": "1.0.2",
   "type": "module",
-  "description": "Pure 2048 game logic for the arcade.",
+  "description": "Pure game logic for the arcade: 2048 and Battleship.",
   "license": "MIT",
   "exports": {
     ".": "./src/index.js"
@@ -23,6 +23,7 @@
   },
   "keywords": [
     "2048",
+    "battleship",
     "game"
   ],
   "author": "Kehan Huang",
