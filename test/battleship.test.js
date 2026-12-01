@@ -25,21 +25,47 @@ const smallBoard = () => ({
 /** Fires every (x, y) pair in order, returning the final board. */
 const fireAll = (board, cells) => cells.reduce((b, { x, y }) => updateBoard(b, x, y), board);
 
+/** Builds a vertical run of cells starting at (x, y). */
+const column = (x, y, length) => Array.from({ length }, (_, i) => ({ x, y: y + i }));
+
+/** Returns a random() that hands out `values` in order and fails if asked for more. */
+const scripted = (values) => {
+  let next = 0;
+  const random = () => {
+    if (next >= values.length) throw new Error('scripted random ran out of values');
+    return values[next++];
+  };
+  random.calls = () => next;
+  return random;
+};
+
 describe('createRandomBoard', () => {
-  it('places ships in a known spot when random always returns 0', () => {
-    const board = createRandomBoard(() => 0);
+  it('draws orientation, column, row for each attempt and redraws a bad placement', () => {
+    const random = scripted([
+      0.2, 0.0, 0.0, // carrier: horizontal at A1
+      0.2, 0.7, 0.0, // battleship: horizontal at H1, runs off the board -> redraw
+      0.2, 0.2, 0.0, // battleship: horizontal at C1, overlaps the carrier -> redraw
+      0.9, 1, 0.1, //   battleship: vertical at J2 (a random() of exactly 1 is the last column)
+      0.2, 0.0, 0.5, // cruiser: horizontal at A6
+      0.9, 0.5, 0.5, // submarine: vertical at F6
+      0.2, 0.7, 0.9, // destroyer: horizontal at H10
+    ]);
+    const board = createRandomBoard(random);
+
+    expect(random.calls()).toBe(21);
     expect(board.shots).toEqual([]);
     expect(board.ships).toEqual([
       { type: 'carrier', length: 5, cells: row(0, 0, 5) },
-      { type: 'battleship', length: 4, cells: row(5, 0, 4) },
-      { type: 'cruiser', length: 3, cells: row(0, 1, 3) },
-      { type: 'submarine', length: 3, cells: row(3, 1, 3) },
-      { type: 'destroyer', length: 2, cells: row(6, 1, 2) },
+      { type: 'battleship', length: 4, cells: column(9, 1, 4) },
+      { type: 'cruiser', length: 3, cells: row(0, 5, 3) },
+      { type: 'submarine', length: 3, cells: column(5, 5, 3) },
+      { type: 'destroyer', length: 2, cells: row(7, 9, 2) },
     ]);
   });
 
-  it('does not crash when random returns exactly 1', () => {
-    expect(createRandomBoard(() => 1).ships).toHaveLength(5);
+  it('throws instead of looping forever when random never allows a placement', () => {
+    // () => 0 puts every ship at A1, so the battleship always overlaps the carrier.
+    expect(() => createRandomBoard(() => 0)).toThrow(/battleship/);
   });
 
   it('always builds a legal fleet', () => {

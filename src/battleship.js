@@ -46,36 +46,25 @@ function isSunk(board, ship) {
   return ship.cells.every((cell) => board.shots.some((shot) => shot.hit && sameCell(shot, cell)));
 }
 
+/** Draws allowed per ship before giving up, so a broken `random` cannot loop forever. */
+const MAX_ATTEMPTS = 1000;
+
 /**
- * Lists every legal placement of a ship of `length` that overlaps none of `taken`.
- * @param {number} length
- * @param {Set<string>} taken cells already used, as "x,y" keys
- * @returns {Cell[][]}
+ * Turns one random() value into a board index from 0 to BOARD_SIZE - 1.
+ * Math.min keeps a random() that returns exactly 1 on the board.
+ * @param {() => number} random
+ * @returns {number}
  */
-function legalPlacements(length, taken) {
-  /** @type {Cell[][]} */
-  const placements = [];
-  for (const horizontal of [true, false]) {
-    const maxX = horizontal ? BOARD_SIZE - length : BOARD_SIZE - 1;
-    const maxY = horizontal ? BOARD_SIZE - 1 : BOARD_SIZE - length;
-    for (let y = 0; y <= maxY; y++) {
-      for (let x = 0; x <= maxX; x++) {
-        const cells = Array.from({ length }, (_, i) =>
-          horizontal ? { x: x + i, y } : { x, y: y + i },
-        );
-        if (cells.every((cell) => !taken.has(`${cell.x},${cell.y}`))) {
-          placements.push(cells);
-        }
-      }
-    }
-  }
-  return placements;
+function drawIndex(random) {
+  return Math.min(Math.floor(random() * BOARD_SIZE), BOARD_SIZE - 1);
 }
 
 /**
  * Returns a new board with all five ships placed at random, horizontally or vertically,
  * inside the board and without overlapping. Ships may touch. No shots yet.
- * `random` is called exactly once per ship, so a scripted `random` gives a known board.
+ * For each ship, in fleet order, every attempt calls `random` three times:
+ * orientation (below 0.5 is horizontal), then the start column, then the start row.
+ * An attempt that leaves the board or overlaps a placed ship is drawn again.
  * @param {() => number} [random] returns a number in [0, 1), like Math.random
  * @returns {BattleshipBoard}
  */
@@ -86,10 +75,23 @@ export function createRandomBoard(random = Math.random) {
   const ships = [];
 
   for (const { type, length } of FLEET) {
-    const placements = legalPlacements(length, taken);
-    // Math.min keeps a random() that returns exactly 1 inside the list.
-    const index = Math.min(Math.floor(random() * placements.length), placements.length - 1);
-    const cells = placements[index];
+    /** @type {Cell[] | null} */
+    let cells = null;
+    for (let attempt = 0; attempt < MAX_ATTEMPTS && !cells; attempt++) {
+      const horizontal = random() < 0.5;
+      const x = drawIndex(random);
+      const y = drawIndex(random);
+      const candidate = Array.from({ length }, (_, i) =>
+        horizontal ? { x: x + i, y } : { x, y: y + i },
+      );
+      const fits = candidate.every(
+        (cell) => isCoordinate(cell.x) && isCoordinate(cell.y) && !taken.has(`${cell.x},${cell.y}`),
+      );
+      if (fits) cells = candidate;
+    }
+    if (!cells) {
+      throw new Error(`Could not place the ${type} after ${MAX_ATTEMPTS} attempts; check random().`);
+    }
     cells.forEach((cell) => taken.add(`${cell.x},${cell.y}`));
     ships.push({ type, length, cells });
   }

@@ -69,7 +69,7 @@ Each ship is `{ type, length, cells: [{ x, y }] }` and each shot is `{ x, y, hit
 
 | Function | Returns |
 | :--- | :--- |
-| `createRandomBoard(random = Math.random)` | A new board with the five ships (carrier 5, battleship 4, cruiser 3, submarine 3, destroyer 2) placed horizontally or vertically, inside the board, without overlapping. `random` must return a number in `[0, 1)`; it is called once per ship, so a scripted `random` gives a known board. |
+| `createRandomBoard(random = Math.random)` | A new board with the five ships (carrier 5, battleship 4, cruiser 3, submarine 3, destroyer 2) placed horizontally or vertically, inside the board, without overlapping. `random` must return a number in `[0, 1)`. For each ship, every attempt draws the orientation (below `0.5` is horizontal), then the start column, then the start row; an attempt that leaves the board or overlaps another ship is drawn again. A scripted `random` therefore gives a known board. |
 | `isValidShot(board, x, y)` | `true` if `x` and `y` are integers in `0`-`9` and that square has not been fired at. Also works on the output of `boardForOpponent`. |
 | `updateBoard(board, x, y)` | A new board with the shot recorded as a hit or a miss. An invalid shot returns an unchanged copy. |
 | `isGameComplete(board)` | `true` when every ship on the board has been sunk. |
